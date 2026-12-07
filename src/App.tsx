@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import L from 'leaflet';
 
 type Survey = {
@@ -52,7 +53,7 @@ function App() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
     const points = items.filter(x => x.latitude !== null && x.longitude !== null);
     points.forEach(x => L.marker([x.latitude as number,x.longitude as number]).addTo(map).bindPopup('<b>'+escapeHtml(x.siteName)+'</b><br>'+escapeHtml(x.category)));
-    if (points.length) map.fitBounds(L.latLngBounds(points.map(x => [x.latitude as number,x.longitude as number])), { padding: [35,35], maxZoom: 15 });
+    if (points.length) map.fitBounds(L.latLngBounds(points.map(x => L.latLng(x.latitude as number, x.longitude as number))), { padding: [35,35], maxZoom: 15 });
     return () => map.remove();
   }, [active, items]);
   function escapeHtml(value: string) { return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] || c)); }
@@ -67,7 +68,7 @@ function App() {
     const images = await Promise.all(Array.from(files).map(file => new Promise<string>((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); })));
     update('photos', [...form.photos, ...images]);
   }
-  async function submit(e: React.FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!form.siteName.trim()) { setNotice('Please enter a site name.'); return; }
     const item = { ...form, id: form.id || crypto.randomUUID(), capturedAt: form.id ? form.capturedAt : new Date().toISOString() };
